@@ -266,13 +266,15 @@ function run() {
     const {cell, legX, tube, dolly: D, crate: CR} = P;
     const Wb = 2 * cell.w + 3 * P.wall;
     let s = `<rect class="fl0" x="-720" y="${Y(0)}" width="1440" height="40"/>`;
-    for (const sx of [-1, 1]) s += `<rect class="stl" x="${sx * legX - tube / 2}" y="${Y(G.boxBot)}" width="${tube}" height="${G.boxBot}"/>`;
-    s += `<rect class="stl" x="${-legX}" y="${Y(G.boxBot)}" width="${2 * legX}" height="${tube}"/>`;
+    // box di dalam rangka: kaki sampai bibir atas, cincin di atas dan di dasar box
     s += `<rect class="sht" x="${-Wb / 2}" y="${Y(G.boxTop)}" width="${Wb}" height="${cell.h}"/>`;
+    for (const sx of [-1, 1]) s += `<rect class="stl" x="${sx * legX - tube / 2}" y="${Y(G.boxTop)}" width="${tube}" height="${G.boxTop}"/>`;
+    for (const y of [G.boxTop, G.boxBot]) s += `<rect class="stl" x="${-legX - tube / 2}" y="${Y(y)}" width="${2 * legX + tube}" height="${tube}"/>`;
     // dolly + bak (pudar saat belum parkir)
     s += `<g opacity="${S.parked ? 1 : 0.35}"><rect class="dl" x="${-D.L / 2}" y="${Y(D.deck)}" width="${D.L}" height="24"/><rect class="dl" x="${-D.L / 2}" y="${Y(D.lower)}" width="${D.L}" height="14"/>`;
     for (const sx of [-1, 1]) s += `<rect class="dl" x="${sx * (D.L / 2 - 15) - 15}" y="${Y(D.deck)}" width="30" height="${D.deck - 2 * D.wheelR}"/><circle class="dl" cx="${sx * D.cx}" cy="${Y(D.wheelR)}" r="${D.wheelR}"/>`;
-    s += `<rect class="dl" x="${D.L / 2 + 27}" y="${Y(D.deck + 315)}" width="26" height="330"/>`;
+    for (const sx of [-1, 1]) s += `<rect class="dl" x="${sx * 180 - 13}" y="${Y(D.deck + 315)}" width="26" height="330"/>`;
+    s += `<rect class="dl" x="-193" y="${Y(D.deck + 328)}" width="386" height="26"/>`;
     for (const k of KEYS) {
       const p = G.per[k];
       s += `<rect class="bk" x="${p.x - CR.w / 2}" y="${Y(D.deck + CR.h)}" width="${CR.w}" height="${CR.h}"/>`;

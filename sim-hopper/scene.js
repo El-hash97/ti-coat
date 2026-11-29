@@ -191,13 +191,13 @@ export function createStage(canvas) {
     }
     for (let i = 0; i < 8; i++) dolly.add(at(box(40, 12, D.W - 2 * tb, mat.dolly), -D.L / 2 + 60 + i * 111, D.lower, 0));
     dolly.add(at(box(D.L, 6, D.W, mat.dolly), 0, D.deck - 3, 0));
-    // pegangan di ujung +x
-    const hx = D.L / 2 + 40;
-    for (const sz of [-1, 1]) {
-      dolly.add(at(box(26, 330, 26, mat.dolly), hx, D.deck + 150, sz * 180));
-      dolly.add(at(box(70, 20, 20, mat.dolly), hx - 25, D.deck - 10, sz * 180));
+    // pegangan di depan (+z), menghadap operator: dolly didorong lurus masuk ke rangka tanpa menyentuh kaki
+    const hz = D.W / 2 + 40;
+    for (const sx of [-1, 1]) {
+      dolly.add(at(box(26, 330, 26, mat.dolly), sx * 180, D.deck + 150, hz));
+      dolly.add(at(box(20, 20, 70, mat.dolly), sx * 180, D.deck - 10, hz - 25));
     }
-    dolly.add(at(box(26, 26, 386, mat.dolly), hx, D.deck + 315, 0));
+    dolly.add(at(box(386, 26, 26, mat.dolly), 0, D.deck + 315, hz));
     // bak + pengunci posisi bak di deck (pitch bak = pitch outlet)
     for (const k of KEYS) {
       const g = new THREE.Group();
@@ -240,15 +240,16 @@ export function createStage(canvas) {
     scene.add(hopper);
     const {cell, wall, legX, legZ, tube} = P;
     const W = 2 * cell.w + 3 * wall;
-    // kaki + balok; depan bawah terbuka untuk dolly
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) hopper.add(at(box(tube, G.boxBot, tube, mat.frame), sx * legX, G.boxBot / 2, sz * legZ));
-    for (const sz of [-1, 1]) hopper.add(at(box(2 * legX + tube, tube, tube, mat.frame), 0, G.boxBot - tube / 2, sz * legZ));
-    for (const sz of [-1, 1]) hopper.add(at(box(2 * legX, 40, 40, mat.frame), 0, G.boxBot - tube - 20, sz * (cell.d / 2 - 20)));
-    for (const sx of [-1, 1]) {
-      hopper.add(at(box(tube, tube, 2 * legZ, mat.frame), sx * legX, G.boxBot - tube / 2, 0));
-      hopper.add(at(box(40, 40, 2 * legZ, mat.frame), sx * legX, 300, 0));
+    // kaki di sudut box, lantai sampai bibir atas: box duduk di dalam rangka, bukan di atasnya
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) hopper.add(at(box(tube, G.boxTop, tube, mat.frame), sx * legX, G.boxTop / 2, sz * legZ));
+    // cincin atas (rata bibir box) + cincin bawah (dudukan dasar box)
+    for (const y of [G.boxTop - tube / 2, G.boxBot - tube / 2]) {
+      for (const sz of [-1, 1]) hopper.add(at(box(2 * legX + tube, tube, tube, mat.frame), 0, y, sz * legZ));
+      for (const sx of [-1, 1]) hopper.add(at(box(tube, tube, 2 * legZ - tube, mat.frame), sx * legX, y, 0));
     }
-    hopper.add(at(box(2 * legX, 40, 40, mat.frame), 0, 300, -legZ));
+    // balok bawah samping + belakang, di bawah deck dolly; depan terbuka
+    for (const sx of [-1, 1]) hopper.add(at(box(40, 40, 2 * legZ - tube, mat.frame), sx * legX, 300, 0));
+    hopper.add(at(box(2 * legX - tube, 40, 40, mat.frame), 0, 300, -legZ));
     // dinding box (ikut dipotong saat cutaway)
     const yb = G.boxBot + cell.h / 2;
     const wallM = (w, h, d, x, z, m = sheetC) => hopper.add(at(box(w, h, d, m), x, yb, z));

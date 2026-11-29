@@ -2,10 +2,10 @@
 // E = estimasi dari foto, A = asumsi. Ganti angka di P; semua gauge, grafik, skema dan pose 3D membaca dari sini.
 export const P = {
   wall: 3,
-  cell: {w: 450, d: 500, h: 380}, // E: 1 ruang ≈ ruang box lama (foto 1)
+  cell: {w: 470, d: 500, h: 380}, // E: 1 ruang ≈ ruang box lama (foto 1); lebar ikut rangka yang memeluk dolly
   drop: 100, // jarak bawah pintu → bibir bak
   spout: 60, // leher outlet di bawah corong
-  legX: 575, legZ: 300, tube: 50, // rangka: depan terbuka, dolly masuk di antara kaki
+  tube: 50, // kaki & balok rangka (kotak 50); depan bawah terbuka, dolly masuk di antara kaki
   dolly: {L: 900, W: 500, deck: 650, lower: 200, wheelR: 50, cx: 400, cz: 200},
   crate: {w: 380, d: 300, h: 200, t: 5}, // E: bak di atas dolly (foto 2)
   railGap: 35, // rel pemandu di luar roda
@@ -20,6 +20,10 @@ export const P = {
   },
   T: {in: 4, open: 0.8, close: 0.8, hold: 1, out: 4, rest: 1.5, bridge: 6},
 };
+
+// kaki di sudut box: dinding box dilas rata ke sisi dalam kaki, jadi box dan rangka satu badan
+P.legX = (2 * P.cell.w + 3 * P.wall) / 2 + P.tube / 2;
+P.legZ = P.cell.d / 2 + P.tube / 2;
 
 export const KEYS = ['kok', 'tic'];
 const D2R = Math.PI / 180;
