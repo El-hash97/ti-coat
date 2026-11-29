@@ -163,12 +163,7 @@ export function createStage(canvas) {
   const sheetC = std('#c9cdd1', {side: THREE.DoubleSide, clippingPlanes: [clip]});
   const sheetInC = std('#aeb3b8', {side: THREE.DoubleSide, clippingPlanes: [clip]});
 
-  // ------------------------------------------------------------ lantai: rel pemandu + stopper (tetap)
   const {dolly: D, crate: CR} = P;
-  const railX = D.cx + 15 + P.railGap;
-  const stopZ = -(D.cz + D.wheelR + 15);
-  for (const s of [-1, 1]) scene.add(at(box(30, 40, 1100, mat.rail), s * (railX + 15), 20, stopZ + 550));
-  scene.add(at(box(2 * railX + 60, 50, 30, mat.rail), 0, 25, stopZ - 15));
 
   // ------------------------------------------------------------ dolly (bergerak di z)
   const dolly = new THREE.Group();
@@ -250,6 +245,21 @@ export function createStage(canvas) {
     // balok bawah samping + belakang, di bawah deck dolly; depan terbuka
     for (const sx of [-1, 1]) hopper.add(at(box(40, 40, 2 * legZ - tube, mat.frame), sx * legX, 300, 0));
     hopper.add(at(box(2 * legX - tube, 40, 40, mat.frame), 0, 300, -legZ));
+    // rangka bawah = dok dolly: pemandu samping + stopper belakang dilas ke kaki, setinggi rangka deck dolly
+    const yG = P.dolly.deck - 15;
+    const xIn = P.dolly.L / 2 + P.tol; // muka pemandu, celah tol ke rangka dolly
+    const legIn = legX - tube / 2;
+    const gT = legIn - xIn;
+    for (const sx of [-1, 1]) {
+      hopper.add(at(box(gT, 40, 2 * legZ + tube, mat.rail), sx * (xIn + gT / 2), yG, 0));
+      // corong masuk di depan kaki: miring keluar supaya dolly mudah diarahkan
+      const flare = at(box(gT, 40, 160, mat.rail), sx * (xIn + gT / 2 + 20), yG, legZ + tube / 2 + 75);
+      flare.rotation.y = sx * 0.26;
+      hopper.add(flare);
+    }
+    const zS = P.dolly.W / 2; // muka karet stopper = belakang dolly saat parkir (z = 0)
+    hopper.add(at(box(2 * legIn, 40, 20, mat.rail), 0, yG, -zS - 18));
+    for (const sx of [-1, 1]) hopper.add(at(box(80, 30, 8, mat.wheel), sx * 250, yG, -zS - 4));
     // dinding box (ikut dipotong saat cutaway)
     const yb = G.boxBot + cell.h / 2;
     const wallM = (w, h, d, x, z, m = sheetC) => hopper.add(at(box(w, h, d, m), x, yb, z));

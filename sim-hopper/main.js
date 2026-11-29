@@ -241,7 +241,7 @@ function run() {
         <li>Pitch outlet <b>${f(G.pitch)} mm</b> = pitch bak di dolly: sekali parkir, 2 bak terisi bersamaan.</li>
         <li>Ti-coat padat → lubang <b>${tt.B}×${tt.B}</b>, dinding ${f(tt.angD)}°: B_min ${f(tt.bMin)} mm, SF ${f(tt.sf, 2)}.</li>
         <li>Kokuen ${kk.B}×${kk.B}, dinding ${f(kk.angD)}°: B_min ${f(kk.bMin)} mm, SF ${f(kk.sf, 2)}.</li>
-        <li>Rel + stopper lantai: bak tepat di bawah outlet (±${P.tol} mm).</li>
+        <li>Rangka bawah jadi dok dolly: pemandu + stopper dilas ke kaki, bak tepat di bawah outlet (±${P.tol} mm).</li>
         <li>1 batch <b>${f(CMP.tNew, 1)} s</b> vs ${f(CMP.tOld)} s (<b>−${f(pct)} %</b>).</li></ol></div>
       <div class="h h2">PERBANDINGAN PER BATCH</div>
       <div class="cmp"><table><tr><th></th><th>Sekop (lama)</th><th>Hopper (baru)</th></tr>
@@ -282,7 +282,9 @@ function run() {
       if (hF > 0.3) s += `<rect fill="${P.mat[k].col}" x="${p.x - CR.w / 2 + CR.t}" y="${Y(D.deck + CR.t + hF)}" width="${CR.w - 2 * CR.t}" height="${hF}"/>`;
     }
     s += `</g>`;
-    s += `<rect class="rl" x="${-(D.cx + 15 + P.railGap) - 30}" y="${Y(40)}" width="30" height="40"/><rect class="rl" x="${D.cx + 15 + P.railGap}" y="${Y(40)}" width="30" height="40"/>`;
+    // pemandu dolly di rangka bawah, setinggi rangka deck
+    const gIn = D.L / 2 + P.tol;
+    for (const sx of [-1, 1]) s += `<rect class="rl" x="${sx > 0 ? gIn : -legX + tube / 2}" y="${Y(D.deck + 5)}" width="${legX - tube / 2 - gIn}" height="40"/>`;
     for (const k of KEYS) {
       const p = G.per[k];
       const s0 = S.per[k];
@@ -325,7 +327,7 @@ function run() {
     fn: {at: () => [G.per.tic.x + P.cell.w / 2 - 40, G.funnelBot + G.hf * 0.5, P.cell.d / 2 - 40], off: [190, -30], tx: () => `Corong ${f(G.per.tic.angD)}° <small>B_min ${f(G.per.tic.bMin)} mm</small>`},
     ck: {at: (S) => [G.per.kok.x - P.crate.w / 2, P.dolly.deck + P.crate.h, S.z + P.crate.d / 2], off: [-60, 130], tx: (S) => `Bak kokuen <small>${f(S.per.kok.mass, 2)} / ${P.mat.kok.target} kg</small>`},
     ct: {at: (S) => [G.per.tic.x + P.crate.w / 2, P.dolly.deck + P.crate.h, S.z + P.crate.d / 2], off: [150, 80], tx: (S) => `Bak ti-coat <small>${f(S.per.tic.mass, 2)} / ${P.mat.tic.target} kg</small>`},
-    rl: {at: () => [P.dolly.cx + 15 + P.railGap + 15, 40, 500], off: [140, 40], tx: (S) => `Rel + stopper <small>${S.parked ? 'dolly terkunci' : `${f(S.z)} mm lagi`}</small>`},
+    rl: {at: () => [P.dolly.L / 2 + P.tol + 10, P.dolly.deck - 15, 300], off: [120, 150], tx: (S) => `Pemandu + stopper di rangka <small>${S.parked ? 'dolly terkunci' : `${f(S.z)} mm lagi`}</small>`},
     br: {at: () => [G.per.tic.x, G.funnelBot + 0.3 * G.hf, 0], off: [-60, -170], tx: () => `BRIDGING <small>B ${G.per.tic.B} &lt; B_min ${f(G.per.tic.bMin)} mm</small>`, acc: () => true, show: (S) => S.per.tic.bridging},
   };
   const labRoot = $('labels');

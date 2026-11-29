@@ -8,8 +8,7 @@ export const P = {
   tube: 50, // kaki & balok rangka (kotak 50); depan bawah terbuka, dolly masuk di antara kaki
   dolly: {L: 900, W: 500, deck: 650, lower: 200, wheelR: 50, cx: 400, cz: 200},
   crate: {w: 380, d: 300, h: 200, t: 5}, // E: bak di atas dolly (foto 2)
-  railGap: 35, // rel pemandu di luar roda
-  tol: 10, // A: toleransi posisi bak setelah parkir di stopper
+  tol: 5, // celah pemandu rangka ke rangka dolly tiap sisi = toleransi posisi bak setelah parkir di stopper
   g: 9.81,
   cEff: 0.06, // A: koefisien Beverloo efektif serbuk halus (aliran dihambat udara). Kalibrasi di lapangan.
   scoopL: 1.5, scoopS: 6, // A: isi sekop (L) dan waktu per sekop (s) cara lama
