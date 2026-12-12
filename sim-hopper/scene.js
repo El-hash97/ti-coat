@@ -186,13 +186,11 @@ export function createStage(canvas) {
     }
     for (let i = 0; i < 8; i++) dolly.add(at(box(40, 12, D.W - 2 * tb, mat.dolly), -D.L / 2 + 60 + i * 111, D.lower, 0));
     dolly.add(at(box(D.L, 6, D.W, mat.dolly), 0, D.deck - 3, 0));
-    // pegangan di depan (+z), menghadap operator: dolly didorong lurus masuk ke rangka tanpa menyentuh kaki
-    const hz = D.W / 2 + 40;
-    for (const sx of [-1, 1]) {
-      dolly.add(at(box(26, 330, 26, mat.dolly), sx * 180, D.deck + 150, hz));
-      dolly.add(at(box(20, 20, 70, mat.dolly), sx * 180, D.deck - 10, hz - 25));
-    }
-    dolly.add(at(box(386, 26, 26, mat.dolly), 0, D.deck + 315, hz));
+    // pegangan di samping (ujung +x) seperti dolly asli; tiang dilas rata di ujung rangka (tidak menonjol keluar)
+    // supaya dolly tetap masuk di antara kaki + pemandu rangka (celah P.tol)
+    const hx = D.L / 2 - 13;
+    for (const sz of [-1, 1]) dolly.add(at(box(26, 330, 26, mat.dolly), hx, D.deck + 150, sz * 180));
+    dolly.add(at(box(26, 26, 386, mat.dolly), hx, D.deck + 315, 0));
     // bak + pengunci posisi bak di deck (pitch bak = pitch outlet)
     for (const k of KEYS) {
       const g = new THREE.Group();
@@ -260,6 +258,8 @@ export function createStage(canvas) {
     const zS = P.dolly.W / 2; // muka karet stopper = belakang dolly saat parkir (z = 0)
     hopper.add(at(box(2 * legIn, 40, 20, mat.rail), 0, yG, -zS - 18));
     for (const sx of [-1, 1]) hopper.add(at(box(80, 30, 8, mat.wheel), sx * 250, yG, -zS - 4));
+    // palang depan untuk poros dua tuas (di atas pegangan dolly)
+    hopper.add(at(box(2 * legIn, 40, 40, mat.frame), 0, P.piv.y, legZ));
     // dinding box (ikut dipotong saat cutaway)
     const yb = G.boxBot + cell.h / 2;
     const wallM = (w, h, d, x, z, m = sheetC) => hopper.add(at(box(w, h, d, m), x, yb, z));
@@ -273,24 +273,59 @@ export function createStage(canvas) {
       // tutup atas + pegangan
       hopper.add(at(box(cell.w - 4, 6, cell.d + 10, mat.sheet), p.x, G.boxTop + 3, 0));
       hopper.add(at(box(120, 20, 20, mat.frame), p.x, G.boxTop + 16, cell.d / 2 - 40));
-      // corong + leher + flens
-      hopper.add(at(new THREE.Mesh(frustum(cell.w, cell.d, p.B, p.B, G.hf), sheetC), p.x, G.funnelBot, 0));
-      hopper.add(at(new THREE.Mesh(frustum(p.B + 6, p.B + 6, p.B + 6, p.B + 6, P.spout), sheetC), p.x, G.gateY, 0));
-      hopper.add(at(box(p.B + 90, 8, p.B + 90, mat.frame), p.x, G.gateY + 10, 0));
-      // pintu geser + rel
-      const gate = new THREE.Group();
-      gate.position.set(p.x * M, (G.gateY - 6) * M, 0);
-      const plate = box(p.B + 40, 6, p.B + 60, mat.gate);
-      const handle = at(box(p.B * 0.6 + 40, 14, 14, mat.gate), 0, -10, (p.B + 60) / 2 + 30);
-      const h1 = at(box(12, 12, 40, mat.gate), -(p.B * 0.3 + 14), -6, (p.B + 60) / 2 + 12);
-      const h2 = at(box(12, 12, 40, mat.gate), p.B * 0.3 + 14, -6, (p.B + 60) / 2 + 12);
-      gate.add(plate, handle, h1, h2);
-      hopper.add(gate);
-      for (const s of [-1, 1]) hopper.add(at(box(14, 18, 2 * p.B + 110, mat.frame), p.x + s * (p.B / 2 + 27), G.gateY - 6, (p.B + 50) / 2));
+      // corong + leher
+      hopper.add(at(new THREE.Mesh(frustum(cell.w, cell.d, p.B, p.B, p.hf), sheetC), p.x, p.funnelBot, 0));
+      hopper.add(at(new THREE.Mesh(frustum(p.B + 6, p.B + 6, p.B + 6, p.B + 6, P.neck), sheetC), p.x, p.funnelBot - P.neck, 0));
+      // pintu atas: di celah antara leher dan atap kantong, terbuka = geser ke belakang (−z)
+      const {a, b} = P.cham;
+      const gU = new THREE.Group();
+      gU.position.set(p.x * M, p.ugY * M, 0);
+      const pU = box(p.B + 40, 6, p.B + 60, mat.gate);
+      gU.add(pU);
+      hopper.add(gU);
+      for (const s of [-1, 1]) hopper.add(at(box(14, 12, 2 * p.B + 140, mat.frame), p.x + s * (p.B / 2 + 27), p.ugY, -(p.B + 40) / 2));
+      // kantong takar a × b × hc: dinding + atap berlubang B
+      const yc = G.gateY + p.hc / 2;
+      hopper.add(at(box(a, p.hc, 3, sheetC), p.x, yc, b / 2));
+      hopper.add(at(box(a, p.hc, 3, sheetC), p.x, yc, -b / 2));
+      for (const s of [-1, 1]) hopper.add(at(box(3, p.hc, b, sheetC), p.x + s * (a / 2), yc, 0));
+      const rz = (b - p.B) / 2;
+      const rx = (a - p.B) / 2;
+      for (const s of [-1, 1]) {
+        if (rz > 0) hopper.add(at(box(a, 4, rz, sheetC), p.x, p.chamTop, s * (p.B / 2 + rz / 2)));
+        if (rx > 0) hopper.add(at(box(rx, 4, Math.min(p.B, b), sheetC), p.x + s * (p.B / 2 + rx / 2), p.chamTop, 0));
+      }
+      // pintu bawah: menahan isi kantong, terbuka = geser ke belakang
+      const gL = new THREE.Group();
+      gL.position.set(p.x * M, (G.gateY - 6) * M, 0);
+      const pL = box(a + 40, 6, b + 60, mat.gate);
+      gL.add(pL);
+      hopper.add(gL);
+      for (const s of [-1, 1]) hopper.add(at(box(14, 12, 2 * b + 140, mat.frame), p.x + s * (a / 2 + 27), G.gateY - 6, -(b + 40) / 2));
+      const chFill = new THREE.Mesh(new THREE.BoxGeometry((a - 4) * M, 1, (b - 4) * M), pow[k + 'C']);
+      chFill.position.x = p.x * M;
+      hopper.add(chFill);
+      // tuas di depan rangka: poros di braket palang depan, gagang ke arah operator
+      const zP = legZ + tube / 2 + 20;
+      hopper.add(at(box(70, 80, 40, mat.frame), p.x, P.piv.y, legZ + tube / 2 + 10));
+      const lever = new THREE.Group();
+      lever.position.set(p.x * M, P.piv.y * M, zP * M);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 20), mat.frame);
+      hub.rotation.z = Math.PI / 2;
+      const arm = at(box(24, 24, P.piv.L, mat.frame), 0, 0, P.piv.L / 2);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 20), mat.gate);
+      grip.rotation.z = Math.PI / 2;
+      grip.position.z = P.piv.L * M;
+      lever.add(hub, arm, grip);
+      hopper.add(lever);
+      // batang penghubung tuas → dua pintu (dipasang ulang tiap frame)
+      const rodU = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 10), mat.frame);
+      const rodL = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 10), mat.frame);
+      hopper.add(rodU, rodL);
       // stok di dalam: bagian lurus + corong penuh
       const str = new THREE.Mesh(new THREE.BoxGeometry((cell.w - 2) * M, 1, (cell.d - 2) * M), pow[k + 'C']);
       str.position.x = p.x * M;
-      const funFill = at(new THREE.Mesh(frustum(cell.w - 4, cell.d - 4, p.B - 2, p.B - 2, G.hf, true), pow[k + 'C']), p.x, G.funnelBot, 0);
+      const funFill = at(new THREE.Mesh(frustum(cell.w - 4, cell.d - 4, p.B - 2, p.B - 2, p.hf, true), pow[k + 'C']), p.x, p.funnelBot, 0);
       hopper.add(str, funFill);
       // papan nama + ukuran lubang
       const dark = k === 'kok';
@@ -304,13 +339,13 @@ export function createStage(canvas) {
       capB.rotation.y = Math.PI;
       hopper.add(cap, capB);
       // lengkung bridging: material menggantung di corong saat B < B_min
-      const ya = G.funnelBot + 0.22 * G.hf;
+      const ya = p.funnelBot + 0.22 * p.hf;
       const span = p.B / 2 + (cell.w / 2 - p.B / 2) * 0.22;
       const curve = new THREE.QuadraticBezierCurve3(new V3(-span * M, ya * M, 0), new V3(0, (ya + span * 0.9) * M, 0), new V3(span * M, ya * M, 0));
       const arch = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.008, 10), mat.arch);
       arch.position.set(p.x * M, 0, 0.004);
       hopper.add(arch);
-      parts[k] = {gate, plate, handle, h1, h2, str, funFill, cap, capB, arch, ya, span, key: ''};
+      parts[k] = {gU, pU, gL, pL, chFill, lever, grip, rodU, rodL, zP, str, funFill, cap, capB, arch, ya, span, key: ''};
     }
     hopper.traverse((o) => {
       if (o.isMesh) o.castShadow = o.receiveShadow = true;
@@ -327,28 +362,54 @@ export function createStage(canvas) {
     streams[k] = {s, puff};
   }
 
-  const capShape = (G, k, lvl, bridging) => {
+  // penampang z = 0: stok + corong + leher (sampai pintu atas, atau terus ke kantong saat pintu atas terbuka) + isi kantong
+  const capShape = (G, k, s0) => {
     const p = G.per[k];
     const hw = P.cell.w / 2 - 2;
     const s = new THREE.Shape();
-    s.moveTo(-hw, G.boxBot + lvl);
-    s.lineTo(hw, G.boxBot + lvl);
+    s.moveTo(-hw, G.boxBot + s0.lvl);
+    s.lineTo(hw, G.boxBot + s0.lvl);
     s.lineTo(hw, G.boxBot);
-    if (bridging) {
+    if (s0.bridging) {
       const {ya, span} = parts[k];
       s.lineTo(span, ya);
       s.quadraticCurveTo(0, ya + span * 0.9, -span, ya);
     } else {
-      s.lineTo(p.B / 2, G.funnelBot);
-      s.lineTo(p.B / 2, G.gateY);
-      s.lineTo(-p.B / 2, G.gateY);
-      s.lineTo(-p.B / 2, G.funnelBot);
+      const yb = s0.uo > 0.5 && s0.cham > 0.01 ? p.chamTop : p.ugY + 3;
+      s.lineTo(p.B / 2, p.funnelBot);
+      s.lineTo(p.B / 2, yb);
+      s.lineTo(-p.B / 2, yb);
+      s.lineTo(-p.B / 2, p.funnelBot);
     }
     s.lineTo(-hw, G.boxBot);
     s.closePath();
-    const g = new THREE.ShapeGeometry(s, 24);
+    const shapes = [s];
+    if (s0.hCham > 0.5) {
+      const c = new THREE.Shape();
+      const ha = P.cham.a / 2 - 2;
+      const yTop = G.gateY + s0.hCham;
+      c.moveTo(-ha, G.gateY);
+      c.lineTo(ha, G.gateY);
+      c.lineTo(ha, yTop);
+      c.lineTo(-ha, yTop);
+      c.closePath();
+      shapes.push(c);
+    }
+    const g = new THREE.ShapeGeometry(shapes, 24);
     g.scale(M, M, M);
     return g;
+  };
+  const UP = new V3(0, 1, 0);
+  const va = new V3();
+  const vd = new V3();
+  /** silinder tipis dari titik a ke b (mm dunia) */
+  const setRod = (m, a, b) => {
+    va.set(a[0], a[1], a[2]).multiplyScalar(M);
+    vd.set(b[0], b[1], b[2]).multiplyScalar(M).sub(va);
+    const L = vd.length();
+    m.position.copy(va).addScaledVector(vd, 0.5);
+    m.scale.set(1, L, 1);
+    m.quaternion.setFromUnitVectors(UP, vd.normalize());
   };
 
   const size = {w: 1600, h: 900};
@@ -369,20 +430,32 @@ export function createStage(canvas) {
       const p = G.per[k];
       const s = S.per[k];
       const q = parts[k];
-      // pintu geser ke depan (+z) sebanyak B + 20; oranye saat terbuka
-      q.gate.position.z = s.gate * (p.B + 20) * M;
-      const gm = s.gate > 0.02 ? mat.gateOn : mat.gate;
-      for (const m of [q.plate, q.handle, q.h1, q.h2]) m.material = gm;
+      // tuas: ISI = gagang naik, TUANG = gagang turun; dua pintu geser ke belakang menurut posisi tuas
+      const D2 = Math.PI / 180;
+      const th = (-P.piv.up + (P.piv.up + P.piv.down) * s.q) * D2;
+      q.lever.rotation.x = th;
+      q.grip.material = s.q > 0.5 ? mat.gateOn : mat.gate;
+      const {a, b} = P.cham;
+      q.gU.position.z = -s.uo * (p.B + 20) * M;
+      q.gL.position.z = -s.lo * (b + 20) * M;
+      q.pL.material = s.lo > 0.02 ? mat.gateOn : mat.gate;
+      const armPt = (d) => [p.x, P.piv.y - d * Math.sin(th), q.zP + d * Math.cos(th)];
+      setRod(q.rodU, armPt(140), [p.x + p.B / 2 + 10, p.ugY, (p.B + 60) / 2 - s.uo * (p.B + 20)]);
+      setRod(q.rodL, armPt(80), [p.x + a / 2 + 10, G.gateY - 6, (b + 60) / 2 - s.lo * (b + 20)]);
+      // isi kantong
+      q.chFill.visible = s.hCham > 0.3;
+      q.chFill.scale.y = Math.max(1e-4, s.hCham * M);
+      q.chFill.position.y = (G.gateY + s.hCham / 2) * M;
       q.str.scale.y = Math.max(1e-4, s.lvl * M);
       q.str.position.y = (G.boxBot + s.lvl / 2) * M;
       q.funFill.visible = !s.bridging;
       q.arch.visible = s.bridging;
       const show = cut > 0.98;
       if (show) {
-        const key = `${s.lvl.toFixed(1)}|${s.bridging}`;
+        const key = `${s.lvl.toFixed(1)}|${s.bridging}|${s.hCham.toFixed(1)}|${s.uo > 0.5}`;
         if (q.key !== key) {
           q.cap.geometry.dispose();
-          q.cap.geometry = capShape(G, k, s.lvl, s.bridging);
+          q.cap.geometry = capShape(G, k, s);
           q.capB.geometry = q.cap.geometry;
           q.key = key;
         }
@@ -399,17 +472,17 @@ export function createStage(canvas) {
       const spread = Math.min(1, 0.5 + hf / 60);
       f.heap.scale.set(spread, Math.max(1e-4, cone * M), spread * 0.85);
       f.heap.position.y = (P.crate.t + flat + cone / 2) * M;
-      // aliran dari pintu ke puncak gundukan
+      // curahan dari pintu bawah kantong ke puncak gundukan
       const st = streams[k];
       const yTop = G.gateY - 8;
       const yBot = P.dolly.deck + P.crate.t + flat + cone * 0.6;
       const on = s.flowing && S.parked;
       st.s.visible = st.puff.visible = on;
       if (on) {
-        const w = p.B * 0.62 * (1 + 0.04 * Math.sin(S.tau * 37 + p.x));
-        st.s.scale.set(w * M, (yTop - yBot) * M, w * M);
+        const w = 1 + 0.04 * Math.sin(S.tau * 37 + p.x);
+        st.s.scale.set(P.cham.a * 0.62 * w * M, (yTop - yBot) * M, P.cham.b * 0.62 * w * M);
         st.s.position.set(p.x * M, ((yTop + yBot) / 2) * M, 0);
-        const r = (p.B * 0.55 + 12 * Math.sin(S.tau * 9)) * M;
+        const r = (P.cham.b * 0.6 + 12 * Math.sin(S.tau * 9)) * M;
         st.puff.scale.set(r, r * 0.45, r);
         st.puff.position.set(p.x * M, yBot * M, 0);
       }

@@ -15,7 +15,7 @@ const sm = (x) => {
 };
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 const f = (n, d = 0) => Number(n).toFixed(d);
-const RANGE = {kok: [40, 220], tic: [60, 260]};
+const RANGE = {kok: [40, 220], tic: [60, 220]}; // B < kantong b = 230
 const DEF = {kok: P.mat.kok.B, tic: P.mat.tic.B};
 const LINE = {kok: '#2c2d31', tic: '#b39a62'};
 
@@ -25,7 +25,8 @@ const VIEWS = {
   depan: {label: 'Depan', tx: 0, ty: 0.9, tz: 0, az: 0, el: 3, d: 6.0},
   samping: {label: 'Samping', tx: 0, ty: 0.9, tz: 0.45, az: 90, el: 6, d: 6.4},
   atas: {label: 'Atas', tx: 0, ty: 0.7, tz: 0.35, az: 0, el: 68, d: 6.0},
-  corong: {label: 'Corong ti-coat', tx: 0.17, ty: 1.2, tz: 0, az: 14, el: 7, d: 3.5},
+  corong: {label: 'Kantong ti-coat', tx: 0.17, ty: 1.15, tz: 0, az: 14, el: 7, d: 3.3},
+  tuas: {label: 'Tuas', tx: 0, ty: 1.02, tz: 0.45, az: 24, el: 12, d: 3.7},
   dolly: {label: 'Dolly', tx: 0, ty: 0.75, tz: 0.25, az: -36, el: 24, d: 4.2},
 };
 const VKEYS = Object.keys(VIEWS);
@@ -230,31 +231,34 @@ function run() {
     chart.innerHTML = s;
     // deskripsi
     const pct = (1 - CMP.tNew / CMP.tOld) * 100;
+    const gripHi = P.piv.y + P.piv.L * Math.sin((P.piv.up * Math.PI) / 180);
+    const gripLo = P.piv.y - P.piv.L * Math.sin((P.piv.down * Math.PI) / 180);
+    const vT = (P.mat.tic.target / P.mat.tic.rho) * 1000;
     $('pg-why').innerHTML = `
-      <div class="rc bad"><div class="rch">ROOT CAUSE · CARA LAMA (SEKOP)</div><ol>
-        <li>Material di ember dalam box; diambil <b>sekop</b> sambil membungkuk ke dasar ember.</li>
-        <li>Ti-coat padat/menggumpal: <b>ditusuk rod</b> dulu baru bisa disekop.</li>
-        <li>1 batch (${P.mat.kok.target} + ${P.mat.tic.target} kg) = ${CMP.scoops[0]} + ${CMP.scoops[1]} sekop × ${P.scoopS} s ≈ <b>${f(CMP.tOld)} s</b> (A: sekop ${P.scoopL} L).</li>
-        <li>Sekop menyeberang box → bak di dolly: <b>tercecer & debu</b>.</li></ol></div>
-      <div class="rc good"><div class="rch">PENANGGULANGAN · HOPPER 2 RUANG</div><ol>
-        <li>Seperti box carbon: <b>KOKUEN | TI-COAT</b>, dasar corong, pintu geser bawah. Material turun sendiri.</li>
-        <li>Pitch outlet <b>${f(G.pitch)} mm</b> = pitch bak di dolly: sekali parkir, 2 bak terisi bersamaan.</li>
-        <li>Ti-coat padat → lubang <b>${tt.B}×${tt.B}</b>, dinding ${f(tt.angD)}°: B_min ${f(tt.bMin)} mm, SF ${f(tt.sf, 2)}.</li>
-        <li>Kokuen ${kk.B}×${kk.B}, dinding ${f(kk.angD)}°: B_min ${f(kk.bMin)} mm, SF ${f(kk.sf, 2)}.</li>
-        <li>Rangka bawah jadi dok dolly: pemandu + stopper dilas ke kaki, bak tepat di bawah outlet (±${P.tol} mm).</li>
+      <div class="rc bad"><div class="rch">ROOT CAUSE · CARA LAMA</div><ol>
+        <li>Material di ember; diambil <b>sekop</b> sambil membungkuk, ti-coat menggumpal harus <b>ditusuk rod</b>.</li>
+        <li>1 batch (${P.mat.kok.target} + ${P.mat.tic.target} kg) = ${CMP.scoops[0]} + ${CMP.scoops[1]} sekop × ${P.scoopS} s ≈ <b>${f(CMP.tOld)} s</b>, <b>tercecer & debu</b>.</li>
+        <li>Pintu geser biasa pun rawan: ti-coat ${f(P.cEff * P.mat.tic.rho * Math.sqrt(P.g) * Math.pow(tt.B / 1000, 2.5), 2)} kg/s, <b>telat tutup ${f(tt.tLate, 1)} s → bak luber</b>; pegangan di bawah corong susah dijangkau.</li></ol></div>
+      <div class="rc good"><div class="rch">PENANGGULANGAN · HOPPER + KANTONG TAKAR</div><ol>
+        <li>Seperti box carbon: <b>KOKUEN | TI-COAT</b>, dasar corong, material turun sendiri.</li>
+        <li><b>Kantong takar + 1 tuas</b> per material: ISI ↔ TUANG. Pintu atas & bawah <b>interlock</b>, tak pernah terbuka bersamaan → <b>1 tarikan = 1 dosis</b> (${P.mat.kok.target} / ${P.mat.tic.target} kg), bak tidak luber.</li>
+        <li>Tuas di depan rangka, gagang ${f(gripLo)}–${f(gripHi)} mm; <b>pegas balik ke ISI</b>: lepas tangan = pintu bawah tertutup.</li>
+        <li>Lubang ti-coat <b>${tt.B}</b> (B_min ${f(tt.bMin)}, SF ${f(tt.sf, 2)}) · kokuen ${kk.B} (B_min ${f(kk.bMin)}, SF ${f(kk.sf, 2)}).</li>
+        <li>Dok dolly di rangka (±${P.tol} mm), pitch ${f(G.pitch)} mm: 2 bak sekali parkir.</li>
         <li>1 batch <b>${f(CMP.tNew, 1)} s</b> vs ${f(CMP.tOld)} s (<b>−${f(pct)} %</b>).</li></ol></div>
       <div class="h h2">PERBANDINGAN PER BATCH</div>
       <div class="cmp"><table><tr><th></th><th>Sekop (lama)</th><th>Hopper (baru)</th></tr>
         <tr><td>Waktu isi</td><td class="o">${f(CMP.tOld)} s</td><td>${f(CMP.tNew, 1)} s</td></tr>
-        <tr><td>Gerakan</td><td class="o">${CMP.scoops[0] + CMP.scoops[1]}× sekop</td><td>2× pintu</td></tr>
+        <tr><td>Gerakan</td><td class="o">${CMP.scoops[0] + CMP.scoops[1]}× sekop</td><td>1× tarik tuas</td></tr>
         <tr><td>Postur</td><td class="o">membungkuk</td><td>berdiri</td></tr>
-        <tr><td>Tumpahan</td><td class="o">tiap sekop</td><td>jatuh ${P.drop} mm</td></tr>
+        <tr><td>Risiko luber</td><td class="o">tergantung operator</td><td>tidak: 1 dosis</td></tr>
         <tr><td>Ti-coat gumpal</td><td class="o">ditusuk rod</td><td>${tt.ok ? 'lubang ≥ B_min' : '<b style="color:var(--acc)">bridging</b>'}</td></tr></table></div>
       <div class="h h2">CEK TANGAN</div>
       <div class="chk">B_min = H·σc/(ρb·g) = ${f(tt.H, 2)}×${P.mat.tic.sc}/(${P.mat.tic.rho}×9.81) = ${f(tt.bMin / 1000, 3)} m<br>
-        W = C·ρb·√g·B^2.5 = ${P.cEff}×${P.mat.tic.rho}×3.13×${f(tt.B / 1000, 3)}^2.5 = ${tt.ok ? `${f(tt.W, 2)} kg/s → ${P.mat.tic.target} kg / ${f(tt.tPour, 1)} s` : '0 (bridging)'}<br>
+        Kantong ti-coat ${P.cham.a}×${P.cham.b}×${f(tt.hc)} − rongga φ${P.mat.tic.phi}° = ${f(vT, 2)} L × ${P.mat.tic.rho} = ${P.mat.tic.target} kg<br>
+        Pintu biasa: telat = (${f(tt.crateMax, 1)} − ${P.mat.tic.target}) kg ÷ laju = ${f(tt.tLate, 1)} s → luber<br>
         Kapasitas: kokuen ${f(kk.cap)} kg · ti-coat ${f(tt.cap)} kg (${f(tt.cap / P.mat.tic.target)} batch)</div>
-      <div class="warn">Bibir atas ${f(G.boxTop)} mm → isi ulang dari tangga 1 step. Angka <b>A</b> wajib diukur: uji tuang 1×, ubah P.cEff.</div>`;
+      <div class="warn">Bibir atas ${f(G.boxTop)} mm → isi ulang dari tangga 1 step. Angka <b>A</b> wajib diukur: timbang 1 dosis, sesuaikan tinggi kantong / P.cEff.</div>`;
     $('sch-n').textContent = `Garis putus oranye = B_min, lebar minimum supaya material tidak menggantung (Jenike). Ti-coat σc ${P.mat.tic.sc} Pa vs kokuen ${P.mat.kok.sc} Pa: ${f(P.mat.tic.sc / P.mat.kok.sc)}× lebih kohesif → lubang lebih lebar.`;
   };
   refresh();
@@ -273,8 +277,8 @@ function run() {
     // dolly + bak (pudar saat belum parkir)
     s += `<g opacity="${S.parked ? 1 : 0.35}"><rect class="dl" x="${-D.L / 2}" y="${Y(D.deck)}" width="${D.L}" height="24"/><rect class="dl" x="${-D.L / 2}" y="${Y(D.lower)}" width="${D.L}" height="14"/>`;
     for (const sx of [-1, 1]) s += `<rect class="dl" x="${sx * (D.L / 2 - 15) - 15}" y="${Y(D.deck)}" width="30" height="${D.deck - 2 * D.wheelR}"/><circle class="dl" cx="${sx * D.cx}" cy="${Y(D.wheelR)}" r="${D.wheelR}"/>`;
-    for (const sx of [-1, 1]) s += `<rect class="dl" x="${sx * 180 - 13}" y="${Y(D.deck + 315)}" width="26" height="330"/>`;
-    s += `<rect class="dl" x="-193" y="${Y(D.deck + 328)}" width="386" height="26"/>`;
+    // pegangan di samping (ujung +x), tampak depan: tiang + palang atas terlihat dari ujung
+    s += `<rect class="dl" x="${D.L / 2 - 26}" y="${Y(D.deck + 328)}" width="26" height="330"/>`;
     for (const k of KEYS) {
       const p = G.per[k];
       s += `<rect class="bk" x="${p.x - CR.w / 2}" y="${Y(D.deck + CR.h)}" width="${CR.w}" height="${CR.h}"/>`;
@@ -285,50 +289,69 @@ function run() {
     // pemandu dolly di rangka bawah, setinggi rangka deck
     const gIn = D.L / 2 + P.tol;
     for (const sx of [-1, 1]) s += `<rect class="rl" x="${sx > 0 ? gIn : -legX + tube / 2}" y="${Y(D.deck + 5)}" width="${legX - tube / 2 - gIn}" height="40"/>`;
+    s += `<rect class="stl" x="${-legX + tube / 2}" y="${Y(P.piv.y + 20)}" width="${2 * legX - tube}" height="40"/>`;
+    const {a, b} = P.cham;
     for (const k of KEYS) {
       const p = G.per[k];
       const s0 = S.per[k];
       const c = P.mat[k].col;
       const x = p.x;
-      // stok: bagian lurus + corong, atau lengkung bridging
+      // stok: bagian lurus + corong + leher (lanjut ke kantong saat pintu atas terbuka), atau lengkung bridging
       const hw = cell.w / 2 - 3;
-      const ya = G.funnelBot + 0.22 * G.hf;
+      const ya = p.funnelBot + 0.22 * p.hf;
       const sp = p.B / 2 + (cell.w / 2 - p.B / 2) * 0.22;
+      const yb = s0.uo > 0.5 && s0.cham > 0.01 ? p.chamTop : p.ugY;
       let poly = `M${x - hw},${Y(G.boxBot + s0.lvl)} L${x + hw},${Y(G.boxBot + s0.lvl)} L${x + hw},${Y(G.boxBot)}`;
       if (s0.bridging) poly += ` L${x + sp},${Y(ya)} Q${x},${Y(ya + sp * 0.9)} ${x - sp},${Y(ya)}`;
-      else poly += ` L${x + p.B / 2},${Y(G.funnelBot)} L${x + p.B / 2},${Y(G.gateY)} L${x - p.B / 2},${Y(G.gateY)} L${x - p.B / 2},${Y(G.funnelBot)}`;
+      else poly += ` L${x + p.B / 2},${Y(p.funnelBot)} L${x + p.B / 2},${Y(yb)} L${x - p.B / 2},${Y(yb)} L${x - p.B / 2},${Y(p.funnelBot)}`;
       s += `<path fill="${c}" d="${poly} L${x - hw},${Y(G.boxBot)} Z"/>`;
-      s += `<path class="dim" style="stroke-width:2" d="M${x - cell.w / 2},${Y(G.boxBot)} L${x - p.B / 2},${Y(G.funnelBot)} L${x - p.B / 2},${Y(G.gateY)} M${x + cell.w / 2},${Y(G.boxBot)} L${x + p.B / 2},${Y(G.funnelBot)} L${x + p.B / 2},${Y(G.gateY)}"/>`;
+      s += `<path class="dim" style="stroke-width:2" d="M${x - cell.w / 2},${Y(G.boxBot)} L${x - p.B / 2},${Y(p.funnelBot)} L${x - p.B / 2},${Y(p.ugY)} M${x + cell.w / 2},${Y(G.boxBot)} L${x + p.B / 2},${Y(p.funnelBot)} L${x + p.B / 2},${Y(p.ugY)}"/>`;
       if (s0.bridging) s += `<path class="arc" d="M${x + sp},${Y(ya)} Q${x},${Y(ya + sp * 0.9)} ${x - sp},${Y(ya)}"/><text class="o" x="${x}" y="${Y(ya + sp * 0.9 + 30)}">BRIDGING</text>`;
-      s += `<rect class="${s0.gate > 0.02 ? 'go' : 'gc'}" x="${x - p.B / 2 - 20}" y="${Y(G.gateY)}" width="${p.B + 40}" height="12"/>`;
+      // kantong takar + isi, pintu atas + bawah
+      s += `<rect class="sht" x="${x - a / 2}" y="${Y(p.chamTop)}" width="${a}" height="${p.hc}"/>`;
+      if (s0.hCham > 0.5) s += `<rect fill="${c}" x="${x - a / 2 + 3}" y="${Y(G.gateY + s0.hCham)}" width="${a - 6}" height="${s0.hCham}"/>`;
+      s += `<rect class="gc" x="${x - p.B / 2 - 20}" y="${Y(p.ugY + 6)}" width="${p.B + 40}" height="12" opacity="${0.35 + 0.65 * (1 - s0.uo)}"/>`;
+      s += `<rect class="${s0.lo > 0.02 ? 'go' : 'gc'}" x="${x - a / 2 - 20}" y="${Y(G.gateY)}" width="${a + 40}" height="12" opacity="${0.35 + 0.65 * (1 - s0.lo)}"/>`;
       if (s0.flowing && S.parked) {
-        const yb = D.deck + CR.t + s0.hFill;
-        s += `<rect fill="${c}" opacity="0.85" x="${x - p.B * 0.31}" y="${Y(G.gateY - 12)}" width="${p.B * 0.62}" height="${G.gateY - 12 - yb}"/>`;
+        const yf = D.deck + CR.t + s0.hFill;
+        s += `<rect fill="${c}" opacity="0.85" x="${x - a * 0.31}" y="${Y(G.gateY - 12)}" width="${a * 0.62}" height="${G.gateY - 12 - yf}"/>`;
       }
-      s += `<rect class="bm" x="${x - p.bMin / 2}" y="${Y(G.funnelBot + 25)}" width="${p.bMin}" height="${25 + P.spout}"/>`;
+      // tuas (tampak depan: hanya naik-turunnya gagang)
+      const th = ((-P.piv.up + (P.piv.up + P.piv.down) * s0.q) * Math.PI) / 180;
+      const gy = P.piv.y - P.piv.L * Math.sin(th);
+      const gx = x + (k === 'kok' ? -1 : 1) * (a / 2 + 60);
+      s += `<line x1="${gx}" y1="${Y(P.piv.y)}" x2="${gx}" y2="${Y(gy)}" stroke="#5b6068" stroke-width="18"/><circle cx="${gx}" cy="${Y(gy)}" r="22" class="${s0.q > 0.5 ? 'go' : 'gc'}"/>`;
+      s += `<text class="${s0.q > 0.5 ? 'o' : 'b'}" x="${gx}" y="${Y(gy) + (s0.q > 0.5 ? 60 : -34)}">${s0.pos}</text>`;
+      s += `<rect class="bm" x="${x - p.bMin / 2}" y="${Y(p.funnelBot + 25)}" width="${p.bMin}" height="${25 + P.neck}"/>`;
       s += `<text class="b" x="${x}" y="${Y(G.boxTop - 70)}">${P.mat[k].name}</text>`;
       s += `<text x="${x}" y="${Y(G.boxTop - 115)}">${f(s0.stock)} kg</text>`;
-      s += `<text class="${p.ok ? 'b' : 'o'}" x="${x}" y="${Y(G.gateY - 60)}">B ${p.B}</text>`;
-      s += `<text x="${x + (k === 'kok' ? -1 : 1) * 150}" y="${Y(G.funnelBot + G.hf * 0.45)}">${f(p.angD)}°</text>`;
+      s += `<text class="${p.ok ? 'b' : 'o'}" x="${x}" y="${Y(G.gateY + p.hc / 2) + 12}">${f(s0.cham, 1)} kg</text>`;
+      s += `<text x="${x + (k === 'kok' ? -1 : 1) * 150}" y="${Y(p.funnelBot + p.hf * 0.45)}">${f(p.angD)}°</text>`;
     }
-    for (const [y, n] of [[G.boxTop, 'atas'], [G.boxBot, 'corong'], [G.gateY, 'pintu'], [P.dolly.deck + P.crate.h, 'bak']])
+    for (const [y, n] of [[G.boxTop, 'atas'], [G.boxBot, 'corong'], [G.per.tic.chamTop, 'kantong'], [G.gateY, 'pintu'], [P.dolly.deck + P.crate.h, 'bak']])
       s += `<line class="dim" x1="-700" x2="-610" y1="${Y(y)}" y2="${Y(y)}"/><text class="l" x="-700" y="${Y(y) - 10}">${f(y)}</text><text class="l" x="-700" y="${Y(y) + 34}" style="font-size:26px">${n}</text>`;
     s += `<text class="r" x="700" y="${Y(0) + 32}">pitch outlet = pitch bak ${f(G.pitch)}</text>`;
     sch.innerHTML = s;
   };
 
   // ------------------------------------------------------------ label 3D dengan garis penunjuk (titik dunia mm)
-  const gateTxt = (S, k) => (S.per[k].bridging ? 'terbuka · macet' : S.per[k].flowing ? `${f(S.per[k].W, 2)} kg/s` : S.per[k].gate > 0.02 ? 'bergerak' : 'tertutup');
+  // ujung gagang tuas (mm dunia) dari posisi tuas q
+  const grip = (S, k) => {
+    const th = ((-P.piv.up + (P.piv.up + P.piv.down) * S.per[k].q) * Math.PI) / 180;
+    return [G.per[k].x, P.piv.y - P.piv.L * Math.sin(th), P.legZ + P.tube / 2 + 20 + P.piv.L * Math.cos(th)];
+  };
+  const levTxt = (S, k) => (S.per[k].bridging ? 'ISI · macet' : S.per[k].flowing ? `TUANG · ${f(S.per[k].W, 1)} kg/s` : S.per[k].pos);
   const LB = {
     kok: {at: () => [G.per.kok.x - 120, G.boxTop - 40, P.cell.d / 2], off: [-90, -60], tx: (S) => `KOKUEN <small>stok ${f(S.per.kok.stock)} / ${f(G.per.kok.cap)} kg</small>`},
     tic: {at: () => [G.per.tic.x + 120, G.boxTop - 40, P.cell.d / 2], off: [150, -70], tx: (S) => `TI-COAT <small>stok ${f(S.per.tic.stock)} / ${f(G.per.tic.cap)} kg</small>`},
-    gk: {at: () => [G.per.kok.x - G.per.kok.B / 2, G.gateY - 6, G.per.kok.B / 2], off: [-70, 95], tx: (S) => `Pintu kokuen ${G.per.kok.B}×${G.per.kok.B} <small>${gateTxt(S, 'kok')}</small>`, acc: (S) => S.per.kok.flowing},
-    gt: {at: () => [G.per.tic.x + G.per.tic.B / 2, G.gateY - 6, G.per.tic.B / 2], off: [170, 20], tx: (S) => `Pintu ti-coat ${G.per.tic.B}×${G.per.tic.B} <small>${gateTxt(S, 'tic')}</small>`, acc: (S) => S.per.tic.flowing || S.per.tic.bridging},
-    fn: {at: () => [G.per.tic.x + P.cell.w / 2 - 40, G.funnelBot + G.hf * 0.5, P.cell.d / 2 - 40], off: [190, -30], tx: () => `Corong ${f(G.per.tic.angD)}° <small>B_min ${f(G.per.tic.bMin)} mm</small>`},
+    gk: {at: (S) => grip(S, 'kok'), off: [-80, -70], tx: (S) => `Tuas kokuen <small>${levTxt(S, 'kok')} · 1 tarik = ${P.mat.kok.target} kg</small>`, acc: (S) => S.per.kok.q > 0.5},
+    gt: {at: (S) => grip(S, 'tic'), off: [100, -60], tx: (S) => `Tuas ti-coat <small>${levTxt(S, 'tic')} · 1 tarik = ${P.mat.tic.target} kg</small>`, acc: (S) => S.per.tic.q > 0.5 || S.per.tic.bridging},
+    ch: {at: () => [G.per.tic.x + P.cham.a / 2, G.gateY + G.per.tic.hc / 2, P.cham.b / 2], off: [170, -20], tx: (S) => `Kantong takar ti-coat <small>${f(S.per.tic.cham, 1)} / ${P.mat.tic.target} kg</small>`, acc: (S) => S.per.tic.refilling},
+    fn: {at: () => [G.per.tic.x + P.cell.w / 2 - 40, G.per.tic.funnelBot + G.per.tic.hf * 0.5, P.cell.d / 2 - 40], off: [190, -30], tx: () => `Corong ${f(G.per.tic.angD)}° <small>B_min ${f(G.per.tic.bMin)} mm</small>`},
     ck: {at: (S) => [G.per.kok.x - P.crate.w / 2, P.dolly.deck + P.crate.h, S.z + P.crate.d / 2], off: [-60, 130], tx: (S) => `Bak kokuen <small>${f(S.per.kok.mass, 2)} / ${P.mat.kok.target} kg</small>`},
     ct: {at: (S) => [G.per.tic.x + P.crate.w / 2, P.dolly.deck + P.crate.h, S.z + P.crate.d / 2], off: [150, 80], tx: (S) => `Bak ti-coat <small>${f(S.per.tic.mass, 2)} / ${P.mat.tic.target} kg</small>`},
     rl: {at: () => [P.dolly.L / 2 + P.tol + 10, P.dolly.deck - 15, 300], off: [120, 150], tx: (S) => `Pemandu + stopper di rangka <small>${S.parked ? 'dolly terkunci' : `${f(S.z)} mm lagi`}</small>`},
-    br: {at: () => [G.per.tic.x, G.funnelBot + 0.3 * G.hf, 0], off: [-60, -170], tx: () => `BRIDGING <small>B ${G.per.tic.B} &lt; B_min ${f(G.per.tic.bMin)} mm</small>`, acc: () => true, show: (S) => S.per.tic.bridging},
+    br: {at: () => [G.per.tic.x, G.per.tic.funnelBot + 0.3 * G.per.tic.hf, 0], off: [-60, -170], tx: () => `BRIDGING <small>B ${G.per.tic.B} &lt; B_min ${f(G.per.tic.bMin)} mm · kantong tak terisi</small>`, acc: () => true, show: (S) => S.per.tic.bridging},
   };
   const labRoot = $('labels');
   const leads = $('leads');
@@ -400,22 +423,23 @@ function run() {
   // ------------------------------------------------------------ auto tour: klik sungguhan lewat el.click()
   // [detik, id tombol] atau [detik, 'drag', material, nilai akhir, durasi]
   const SCRIPT = [
-    [5.2, 'v-corong'],
-    [6.4, 'cut'],
-    [11.5, 'v-dolly'],
-    [16.5, 'cut'],
-    [17.5, 'v-hero'],
-    [22.5, 'drag', 'tic', 110, 1.6],
-    [25.4, 'v-corong'],
-    [26.4, 'cut'],
-    [36.2, 'drag', 'tic', 200, 1.6],
-    [38.6, 'tab-sch'],
-    [44.5, 'v-depan'],
-    [47.5, 'tab-why'],
-    [48.6, 'cut'],
-    [49.6, 'v-hero'],
+    [3.2, 'v-tuas'],
+    [6.4, 'v-corong'],
+    [7.2, 'cut'],
+    [12.0, 'v-dolly'],
+    [13.6, 'cut'],
+    [14.6, 'v-hero'],
+    [19.0, 'drag', 'tic', 110, 1.6],
+    [22.4, 'v-corong'],
+    [23.4, 'cut'],
+    [30.5, 'drag', 'tic', 200, 1.6],
+    [33.5, 'tab-sch'],
+    [38.0, 'v-depan'],
+    [41.5, 'tab-why'],
+    [42.5, 'cut'],
+    [43.5, 'v-hero'],
   ];
-  const TOUR = 56;
+  const TOUR = 50;
   const AP = {on: true, t0: 0, i: 0, drag: null};
   let lastInput = 0;
   let ring = {t: -9, x: 0, y: 0};
@@ -581,17 +605,21 @@ function run() {
     $('sv').textContent = `${f(tau, 1)} / ${f(C.dur, 1)} s`;
     $('rd').textContent = f(S.per.kok.mass + S.per.tic.mass, 2);
     const bad = KEYS.filter((x) => !G.per[x].ok);
-    const phase = !S.parked && tau < C.outAt ? `Dolly masuk, ${f(S.z)} mm ke stopper.` : tau < C.done ? 'Dolly di stopper, dua pintu dibuka, menuang bersamaan.' : 'Batch selesai, pintu tertutup, dolly keluar.';
+    const L0 = C.lev.tic;
+    const dumpEnd = Math.max(C.lev.kok.dumpEnd, C.lev.tic.dumpEnd);
+    const phase =
+      tau < L0.t0 ? `Dolly masuk, ${f(S.z)} mm ke stopper.` : tau < L0.pullEnd ? 'Dua tuas ditarik ke TUANG: pintu atas tutup dulu, lalu pintu bawah buka.' : tau < dumpEnd ? 'Kantong dicurah: tepat 1 dosis ke tiap bak.' : tau < C.done ? 'Tuas dilepas, pegas kembali ke ISI: pintu bawah tertutup.' : 'Dolly keluar, kantong terisi lagi untuk batch berikutnya.';
     stEl.className = `st${bad.length ? ' bad' : ''}`;
     stEl.innerHTML = bad.length
-      ? `<b>BRIDGING</b> · lubang ${bad.map((x) => `${P.mat[x].name} ${G.per[x].B} &lt; B_min ${f(G.per[x].bMin)} mm`).join(', ')}: material menggantung, pintu dibuka tapi tidak keluar.`
+      ? `<b>BRIDGING</b> · lubang ${bad.map((x) => `${P.mat[x].name} ${G.per[x].B} &lt; B_min ${f(G.per[x].bMin)} mm`).join(', ')}: material menggantung di corong, kantong tidak terisi.`
       : `<b>OK</b> · lubang ≥ B_min (SF ti-coat ${f(G.per.tic.sf, 2)}, kokuen ${f(G.per.kok.sf, 2)}). ${phase}`;
     if (frameN % 3 === 0) {
       const r = (a, b, acc) => `<div class="r${acc ? ' acc' : ''}"><span>${a}</span><b>${b}</b></div>`;
       rows.innerHTML =
         r('Kokuen di bak', `${f(S.per.kok.mass, 2)} kg · ${f(S.per.kok.hFill)} mm`, S.per.kok.flowing) +
         r('Ti-coat di bak', `${f(S.per.tic.mass, 2)} kg · ${f(S.per.tic.hFill)} mm`, S.per.tic.flowing) +
-        r('Laju K | T', `${f(S.per.kok.W, 2)} | ${f(S.per.tic.W, 2)} kg/s`) +
+        r('Kantong K | T', `${f(S.per.kok.cham, 1)} | ${f(S.per.tic.cham, 1)} kg`, S.per.kok.refilling || S.per.tic.refilling) +
+        r('Tuas K | T', `${S.per.kok.pos} | ${S.per.tic.pos}`, S.per.kok.q > 0.5 || S.per.tic.q > 0.5) +
         r('Stok hopper K | T', `${f(S.per.kok.stock)} | ${f(S.per.tic.stock)} kg`) +
         r('Dolly ke stopper', `${f(S.z)} mm`) +
         r('Batch hopper | sekop', `${f(CMP.tNew, 1)} | ${f(CMP.tOld)} s`, true);
