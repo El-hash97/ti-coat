@@ -22,8 +22,9 @@ export const P = {
   fill0: 0.8, // stok awal: 80 % bagian lurus + corong penuh
   mat: {
     // A: ρb bulk, σc kuat tekan bebas (kohesi), φ sudut curah
-    kok: {name: 'KOKUEN', B: 120, ang: 60, rho: 550, sc: 150, phi: 40, target: 5, col: '#2c2d31'},
-    tic: {name: 'TI-COAT', B: 200, ang: 65, rho: 1100, sc: 600, phi: 45, target: 15, col: '#d6c9ab'}, // padat → σc tinggi
+    // price: Rp/kg (data pabrik)
+    kok: {name: 'KOKUEN', B: 120, ang: 60, rho: 550, sc: 150, phi: 40, target: 5, col: '#2c2d31', price: 13500},
+    tic: {name: 'TI-COAT', B: 200, ang: 65, rho: 1100, sc: 600, phi: 45, target: 15, col: '#d6c9ab', price: 27900}, // padat → σc tinggi
   },
   T: {in: 4, lever: 0.6, hold: 0.3, dwell: 1, out: 4, rest: 1.5},
 };

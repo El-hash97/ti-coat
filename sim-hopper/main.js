@@ -51,12 +51,27 @@ const html = `
   <svg class="chart" id="ch" viewBox="0 0 280 84"></svg>
 </section>
 <section class="pn right">
-  <div class="tabs"><button class="bt on" id="tab-why">Deskripsi</button><button class="bt" id="tab-sch">Skema</button></div>
+  <div class="tabs"><button class="bt on" id="tab-why">Deskripsi</button><button class="bt" id="tab-sch">Skema</button><button class="bt" id="tab-cost">Cost</button></div>
   <div id="pg-why"></div>
   <div id="pg-sch" hidden>
     <div class="h">SKEMA 2D · TAMPAK DEPAN · dari model(τ, B) · mm</div>
     <svg id="sch" class="sch" viewBox="-720 -60 1440 1900"></svg>
     <div class="note" id="sch-n"></div>
+  </div>
+  <div id="pg-cost" hidden>
+    <div class="h">COST MATERIAL TERBUANG</div>
+    <div class="sub">Material · Rp/kg</div>
+    <div class="chips" id="c-mat"></div>
+    <div class="sub">Terbuang per hari kerja: <b id="c-kgv"></b></div>
+    <input type="range" id="c-kg" min="0.1" max="3" step="0.1" value="1">
+    <div class="ticks"><span>0.1 kg</span><span>3 kg</span></div>
+    <div class="sub">Periode</div>
+    <div class="chips" id="c-days"></div>
+    <div class="cbig" id="c-rp"></div>
+    <div class="rows" id="c-rows"></div>
+    <div class="sub">Semua material, jumlah terbuang yang sama</div>
+    <div class="cmp" id="c-tab"></div>
+    <div class="note" id="c-note"></div>
   </div>
 </section>
 <div class="ft">
@@ -82,6 +97,9 @@ const CSS = `
 .sl .mn{position:absolute;top:4px;width:2px;height:18px;margin-left:-1px;background:var(--acc);opacity:.8}
 #ring{opacity:0}
 .tour{margin-left:auto}
+#c-tab td,#c-tab th{white-space:nowrap;font-variant-numeric:tabular-nums}
+#c-tab td:first-child{width:auto}
+#c-tab td:not(:first-child),#c-tab th{text-align:right}
 .pn.right,.pn.right *{letter-spacing:0}
 .pn.right .h,.pn.right .rch{letter-spacing:1px}
 .cmp td,.cmp th{font-size:10.5px}
@@ -411,14 +429,63 @@ function run() {
     labT = T;
   });
   $('play').addEventListener('click', () => (paused = !paused));
+  const TABS = ['why', 'sch', 'cost'];
   const tab = (w) => {
-    $('pg-why').hidden = w !== 'why';
-    $('pg-sch').hidden = w !== 'sch';
-    $('tab-why').classList.toggle('on', w === 'why');
-    $('tab-sch').classList.toggle('on', w === 'sch');
+    for (const t of TABS) {
+      $(`pg-${t}`).hidden = w !== t;
+      $(`tab-${t}`).classList.toggle('on', w === t);
+    }
   };
-  $('tab-why').addEventListener('click', () => tab('why'));
-  $('tab-sch').addEventListener('click', () => tab('sch'));
+  for (const t of TABS) $(`tab-${t}`).addEventListener('click', () => tab(t));
+
+  // ------------------------------------------------------------ cost material terbuang: kg/hari × Rp/kg × hari kerja
+  const DAYS = [7, 22, 30];
+  const MATS = {tic: [P.mat.tic.name, ['tic']], kok: [P.mat.kok.name, ['kok']], both: ['KEDUANYA', KEYS]};
+  const cost = {mat: 'tic', kg: 1, days: 22};
+  const rp = (v) => `Rp ${Math.round(v).toLocaleString('id-ID')}`;
+  const perDay = (m, kg) => MATS[m][1].reduce((s, k) => s + kg * P.mat[k].price, 0);
+  const chip = (id, on, html) => `<button class="bt ch${on ? ' on' : ''}" data-v="${id}">${html}</button>`;
+  const drawCost = () => {
+    $('c-mat').innerHTML = Object.keys(MATS)
+      .map((m) => chip(m, cost.mat === m, `${MATS[m][0]}<br><i>${m === 'both' ? `${rp(perDay('both', 1))}/kg tiap` : `${rp(P.mat[m].price)}/kg`}</i>`))
+      .join('');
+    $('c-days').innerHTML = DAYS.map((d) => chip(d, cost.days === d, `${d} hari kerja`)).join('');
+    $('c-kg').value = cost.kg;
+    $('c-kgv').textContent = `${f(cost.kg, 1)} kg${cost.mat === 'both' ? ' per material' : ''}`;
+    const day = perDay(cost.mat, cost.kg);
+    const kgTot = cost.kg * MATS[cost.mat][1].length * cost.days;
+    $('c-rp').innerHTML = `${rp(day * cost.days)}<small>${f(kgTot, 1)} kg terbuang dalam ${cost.days} hari kerja</small>`;
+    const r = (a, b, acc) => `<div class="r${acc ? ' acc' : ''}"><span>${a}</span><b>${b}</b></div>`;
+    $('c-rows').innerHTML =
+      MATS[cost.mat][1].map((k) => r(`Harga ${P.mat[k].name.toLowerCase()}`, `${rp(P.mat[k].price)}/kg`)).join('') +
+      r('Biaya per hari', rp(day)) +
+      r(`Biaya ${cost.days} hari kerja`, rp(day * cost.days), true) +
+      r('Setahun (12 × 22 hari)', rp(day * 264));
+    $('c-tab').innerHTML =
+      `<table><tr><th></th>${DAYS.map((d) => `<th>${d} hari</th>`).join('')}</tr>` +
+      Object.keys(MATS)
+        .map((m) => `<tr><td>${MATS[m][0]}</td>${DAYS.map((d) => `<td class="${m === cost.mat && d === cost.days ? 'o' : ''}">${rp(perDay(m, cost.kg) * d)}</td>`).join('')}</tr>`)
+        .join('') +
+      `</table>`;
+    $('c-note').innerHTML = `Biaya = kg terbuang/hari × Rp/kg × hari kerja. Hopper + kantong takar menghilangkan tumpahan sekop dan luber (1 tarik = 1 dosis), jadi angka di atas adalah potensi penghematan.`;
+  };
+  $('c-mat').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    cost.mat = b.dataset.v;
+    drawCost();
+  });
+  $('c-days').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-v]');
+    if (!b) return;
+    cost.days = Number(b.dataset.v);
+    drawCost();
+  });
+  $('c-kg').addEventListener('input', (e) => {
+    cost.kg = Number(e.target.value);
+    drawCost();
+  });
+  drawCost();
 
   // ------------------------------------------------------------ auto tour: klik sungguhan lewat el.click()
   // [detik, id tombol] atau [detik, 'drag', material, nilai akhir, durasi]
@@ -434,6 +501,7 @@ function run() {
     [23.4, 'cut'],
     [30.5, 'drag', 'tic', 200, 1.6],
     [33.5, 'tab-sch'],
+    [37.4, 'tab-cost'],
     [38.0, 'v-depan'],
     [41.5, 'tab-why'],
     [42.5, 'cut'],
